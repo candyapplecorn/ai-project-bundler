@@ -26,6 +26,28 @@ python3 ./project_text_bundle.py . --output /tmp/$(basename "$PWD")-bundle.txt
 python3 ./project_text_bundle.py --extract /tmp/your-bundle.txt
 ```
 
+Install the zsh helper on macOS or Linux:
+
+```bash
+bash ./install.sh
+source ~/.zshrc
+```
+
+The installed `bundleclip` function:
+
+- defaults the target to the current directory
+- writes the bundle to `/tmp/<target>-bundle.txt` unless you pass a second argument
+- tries `pbcopy`, then `wl-copy`, then `xclip`, then `xsel`
+- rings the terminal bell on completion
+
+Examples:
+
+```bash
+bundleclip
+bundleclip ./some/path
+bundleclip ./some/path /tmp/custom-bundle.txt
+```
+
 If the script is used through the shell function added to `~/.zshrc`, run:
 
 ```bash

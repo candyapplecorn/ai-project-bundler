@@ -110,3 +110,50 @@ def test_extract_roundtrip_preserves_file_content_and_mode(tmp_path: Path) -> No
     assert (restored / "script.sh").read_text(encoding="utf-8") == (source / "script.sh").read_text(encoding="utf-8")
     assert (restored / "data.bin").read_bytes() == (source / "data.bin").read_bytes()
     assert (restored / "script.sh").stat().st_mode & 0o777 == 0o755
+
+
+def test_install_script_appends_bundleclip_once(tmp_path: Path) -> None:
+    install_script = SCRIPT_PATH.parent / "install.sh"
+    fake_home = tmp_path / "home"
+    fake_home.mkdir()
+    fake_zshrc = fake_home / ".zshrc"
+
+    first_run = subprocess.run(
+        ["bash", str(install_script)],
+        check=True,
+        capture_output=True,
+        text=True,
+        env={**os.environ, "HOME": str(fake_home), "ZSHRC_PATH": str(fake_zshrc)},
+    )
+    second_run = subprocess.run(
+        ["bash", str(install_script)],
+        check=True,
+        capture_output=True,
+        text=True,
+        env={**os.environ, "HOME": str(fake_home), "ZSHRC_PATH": str(fake_zshrc)},
+    )
+
+    zshrc_text = fake_zshrc.read_text(encoding="utf-8")
+    assert "function bundleclip()" in zshrc_text
+    assert "alias aibundle='bundleclip'" in zshrc_text
+    assert zshrc_text.count("function bundleclip()") == 1
+    assert "Installed bundleclip" in first_run.stdout
+    assert "leaving it unchanged" in second_run.stdout
+
+
+def test_install_script_creates_missing_zshrc_parent(tmp_path: Path) -> None:
+    install_script = SCRIPT_PATH.parent / "install.sh"
+    fake_home = tmp_path / "home"
+    fake_zshrc = fake_home / ".config" / "zsh" / ".zshrc"
+
+    result = subprocess.run(
+        ["bash", str(install_script)],
+        check=True,
+        capture_output=True,
+        text=True,
+        env={**os.environ, "HOME": str(fake_home), "ZSHRC_PATH": str(fake_zshrc)},
+    )
+
+    assert fake_zshrc.exists()
+    assert "function bundleclip()" in fake_zshrc.read_text(encoding="utf-8")
+    assert "Installed bundleclip" in result.stdout
